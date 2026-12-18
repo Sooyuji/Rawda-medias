@@ -297,7 +297,9 @@ textarea{resize:vertical;min-height:70px}
     <p class="info" id="info-livraison"></p>
     <label>Remarque (facultatif)<textarea name="remarque" placeholder="Un message, une précision…"></textarea></label>
     <p class="erreur" id="erreur" hidden></p>
-    <a class="btn" id="envoyer" href="#" target="_blank" rel="noopener">Envoyer sur WhatsApp</a>
+    <a class="btn" id="envoyer" href="#" target="_blank" rel="noopener">Envoyer sur Instagram</a>
+    <p class="info" id="copie" hidden>Votre commande est copiée : collez-la dans le message Instagram et envoyez.</p>
+    <a class="btn clair" id="envoyer-wa" href="#" target="_blank" rel="noopener">Pas d'Instagram ? Envoyer sur WhatsApp</a>
   </form>
 </aside>
 
@@ -336,9 +338,10 @@ if (CONFIG.commandesOuvertes) $("#bandeau").textContent = `Le drop est ouvert${D
 else if (test) $("#bandeau").textContent = "Mode test · les commandes ne sont pas encore ouvertes";
 else if (D.date) $("#bandeau").textContent = `Premier drop : ${D.date.toLowerCase()}${D.ouverture ? " · précommandes dès le " + D.ouverture : ""} · quantités limitées`;
 /* liste PREMIÈRE : WhatsApp avec le mot déjà écrit, sinon message Instagram */
-const lienPremiere = CONFIG.whatsapp ? wa("PREMIÈRE") : `https://ig.me/m/${CONFIG.instagram}`;
+const ig = `https://ig.me/m/${CONFIG.instagram}`;
+const lienPremiere = ig;
 document.querySelectorAll("#premiere .lien-premiere").forEach(a => a.href = lienPremiere);
-$("#premiere-canal").textContent = CONFIG.whatsapp ? "Le message s'ouvre sur WhatsApp, déjà écrit : il suffit de l'envoyer." : "Le bouton ouvre nos messages Instagram : écrivez simplement PREMIÈRE.";
+$("#premiere-canal").innerHTML = "Le bouton ouvre nos messages Instagram : écrivez simplement PREMIÈRE." + (CONFIG.whatsapp ? ` Pas d'Instagram ? <a href="${wa("PREMIÈRE")}" target="_blank" rel="noopener">Écrivez-nous sur WhatsApp</a>.` : "");
 $("#lien-entreprise").href = CONFIG.whatsapp ? wa("Bonjour RAWDA, je souhaiterais une dégustation pour mon entreprise.") : `https://ig.me/m/${CONFIG.instagram}`;
 $("#info-tarifs").textContent = `Uniquement à Marrakech, le jour du drop, sur un créneau unique. ${L0.standard} DH, ${L0.proche} DH pour les zones proches, offerte dès ${L0.gratuiteDes} DH.`;
 if (CONFIG.commandesOuvertes) { $("#hero-texte").textContent = "Le drop est ouvert, en quantité limitée. Composez votre commande ci-dessous."; document.querySelector(".hero .lien-premiere").textContent = "Composer ma commande"; document.querySelector(".hero .lien-premiere").href = "#collections"; }
@@ -380,7 +383,8 @@ function rendre() {
     ${offerte ? "" : `<small>Livraison offerte dès ${dh(L.gratuiteDes)} · il vous manque ${dh(L.gratuiteDes - sous)}.</small>`}
     <div class="grand"><span>Total</span><span>${offerte ? dh(sous) : dh(sous) + " + livraison"}</span></div>` : "";
   if (fiche.open) remplirFiche(fiche.dataset.id);
-  $("#envoyer").textContent = actif ? "Envoyer sur WhatsApp" : "Bientôt en précommande";
+  $("#envoyer").textContent = actif ? "Envoyer sur Instagram" : "Bientôt en précommande";
+  $("#envoyer-wa").hidden = !actif || !CONFIG.whatsapp;
   lien();
 }
 document.addEventListener("click", e => {
@@ -438,17 +442,23 @@ function message() {
 }
 function lien() {
   const m = message(), a = $("#envoyer");
-  a.href = wa(m.texte);
+  a.href = ig; $("#envoyer-wa").href = wa(m.texte);
   a.setAttribute("aria-disabled", String(!actif || m.vide));
 }
 $("#form").addEventListener("input", lien);
 $("#form").addEventListener("submit", e => e.preventDefault());
-$("#envoyer").addEventListener("click", e => {
+function verifier(e) {
   const m = message(), err = $("#erreur");
-  if (!actif || m.vide || !CONFIG.whatsapp) { e.preventDefault(); if (actif && !CONFIG.whatsapp) { err.textContent = "Numéro WhatsApp à configurer."; err.hidden = false; } return; }
-  if (!m.ok) { e.preventDefault(); err.textContent = "Merci d'indiquer votre prénom et votre adresse."; err.hidden = false; return; }
-  err.hidden = true;
+  if (!actif || m.vide) { e.preventDefault(); return null; }
+  if (!m.ok) { e.preventDefault(); err.textContent = "Merci d'indiquer votre prénom et votre adresse."; err.hidden = false; return null; }
+  err.hidden = true; return m;
+}
+/* Instagram ne permet pas de pré-remplir le message : on copie la commande avant d'ouvrir la conversation */
+$("#envoyer").addEventListener("click", e => {
+  const m = verifier(e); if (!m) return;
+  try { navigator.clipboard.writeText(m.texte); $("#copie").hidden = false; } catch (x) {}
 });
+$("#envoyer-wa").addEventListener("click", e => { verifier(e); });
 
 jours(); rendre();
 </script>
