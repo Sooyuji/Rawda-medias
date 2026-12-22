@@ -64,6 +64,9 @@ section{padding:48px 0}
 
 /* Collections */
 .grille{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.carte-menu{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.carte-menu a{flex:0 0 min(62vw,240px);scroll-snap-align:start}
+.carte-menu img{width:100%;height:auto;display:block;border:1px solid var(--ligne)}
 .carte{background:var(--papier);border:1px solid var(--ligne);border-radius:4px;padding:20px 14px 16px;text-align:center;display:flex;flex-direction:column}
 .carte .voir{display:block;width:calc(100% + 28px);margin:-20px -14px 14px;position:relative}
 .carte .voir::after{content:"Voir";position:absolute;right:10px;bottom:10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:rgba(246,242,229,.92);color:var(--encre);padding:4px 10px;border-radius:999px}
@@ -201,11 +204,11 @@ textarea{resize:vertical;min-height:70px}
     <div class="wrap">
       <div class="titre"><h2>La RAWDA</h2><p>Le grand cookie à partager</p></div>
       <div class="rawda">
-        <img id="img-rawda" src="img/la-rawda-grand.webp" alt="La RAWDA entière, 8 parts assorties, vue de dessus" width="1080" height="1350" loading="lazy">
+        <img id="img-rawda" src="img/la-rawda-grand.webp" alt="La RAWDA entière, 8 pétales assortis, vue de dessus" width="1080" height="1350" loading="lazy">
         <div>
           <h3>La RAWDA</h3>
-          <div class="sous">8 parts · 24 cm</div>
-          <p class="desc">Huit parts assorties, garnies une à une : toute la maison en une seule pièce.</p>
+          <div class="sous">8 pétales · 24 cm</div>
+          <p class="desc">Huit pétales à partager, à détacher un à un : les six Collections réunies en une seule création.</p>
           <ul>
             <li><span>2</span> Fraise</li><li><span>2</span> Mangue</li>
             <li><span>1</span> Pistache</li><li><span>1</span> Noisette</li>
@@ -222,6 +225,19 @@ textarea{resize:vertical;min-height:70px}
       <div class="titre"><h2>Les Collections</h2><p>50 DH l'unité</p></div>
       <div class="grille" id="grille"></div>
       <p class="note">Les couleurs de nos pâtes proviennent de colorants alimentaires</p>
+    </div>
+  </section>
+
+  <section id="carte">
+    <div class="wrap">
+      <div class="titre"><h2>La carte</h2><p>Menu, allergènes, conservation</p></div>
+      <div class="carte-menu">
+        <a href="img/menu-01-la-carte.webp" target="_blank" rel="noopener"><img src="img/menu-01-la-carte.webp" alt="La carte RAWDA" width="1080" height="1920" loading="lazy"></a>
+        <a href="img/menu-02-les-collections.webp" target="_blank" rel="noopener"><img src="img/menu-02-les-collections.webp" alt="Les Collections, à l'unité, 50 DH" width="1080" height="1920" loading="lazy"></a>
+        <a href="img/menu-03-la-rawda.webp" target="_blank" rel="noopener"><img src="img/menu-03-la-rawda.webp" alt="La RAWDA, 8 pétales, 280 DH" width="1080" height="1920" loading="lazy"></a>
+        <a href="img/menu-04-allergenes.webp" target="_blank" rel="noopener"><img src="img/menu-04-allergenes.webp" alt="Allergènes par création" width="1080" height="1920" loading="lazy"></a>
+        <a href="img/menu-05-conservation.webp" target="_blank" rel="noopener"><img src="img/menu-05-conservation.webp" alt="Conservation et dégustation" width="1080" height="1920" loading="lazy"></a>
+      </div>
     </div>
   </section>
 
@@ -255,6 +271,7 @@ textarea{resize:vertical;min-height:70px}
         <div><h3>Livraison</h3><p id="info-tarifs"></p></div>
         <div><h3>Allergènes</h3><p>Toutes nos créations : gluten, œufs, lait, soja. Pistache, Noisette et Pécan : fruits à coque. Cacahuète : arachide. Préparées dans le même atelier, elles peuvent contenir des traces de fruits à coque et d'arachide.</p></div>
         <div><h3>Couleurs</h3><p>Les couleurs de nos pâtes proviennent de colorants alimentaires.</p></div>
+        <div><h3>Conservation</h3><p>Dans leur boîte fermée, à l'abri de la chaleur et du soleil, au réfrigérateur s'il fait chaud. À savourer de préférence dans les 3 jours suivant la livraison, à température ambiante. Pour retrouver le fondant : quelques minutes au four à 160 °C.</p></div>
       </div>
     </div>
   </section>
@@ -313,9 +330,9 @@ const CONFIG = {
   livraison: { standard: 40, proche: 25, gratuiteDes: 250 } // en DH (validé le 17/12/2026)
 };
 const PRODUITS = [
-  { id:"la-rawda", nom:"La RAWDA", prix:280, img:"img/la-rawda.webp", desc:"8 parts assorties" },
-  { id:"fraise", nom:"Collection Fraise", prix:50, img:"img/fraise.webp", main:"img/fraise-main.webp", desc:"Pâte à cookie colorée, gel fraise, caramel beurre salé." },
-  { id:"mangue", nom:"Collection Mangue", prix:50, img:"img/mangue.webp", main:"img/mangue-main.webp", desc:"Pâte à cookie colorée, gel mangue, caramel beurre salé." },
+  { id:"la-rawda", nom:"La RAWDA", prix:280, img:"img/la-rawda.webp", desc:"8 pétales assortis" },
+  { id:"fraise", nom:"Collection Fraise", prix:50, img:"img/fraise.webp", main:"img/fraise-main.webp", desc:"Pâte à cookie, gel fraise, caramel beurre salé." },
+  { id:"mangue", nom:"Collection Mangue", prix:50, img:"img/mangue.webp", main:"img/mangue-main.webp", desc:"Pâte à cookie, gel mangue, caramel beurre salé." },
   { id:"pistache", nom:"Collection Pistache", prix:50, img:"img/pistache.webp", main:"img/pistache-main.webp", desc:"Pâte à cookie, praliné pistache, caramel beurre salé, pistaches torréfiées." },
   { id:"noisette", nom:"Collection Noisette", prix:50, img:"img/noisette.webp", main:"img/noisette-main.webp", desc:"Pâte à cookie, praliné noisette, caramel beurre salé, noisettes torréfiées." },
   { id:"pecan", nom:"Collection Pécan", prix:50, img:"img/pecan.webp", main:"img/pecan-main.webp", desc:"Pâte à cookie, praliné pécan, caramel beurre salé, pécans torréfiés." },
