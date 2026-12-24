@@ -183,7 +183,7 @@ textarea{resize:vertical;min-height:70px}
   <div class="wrap hero">
     <div>
       <h1>Le premier drop RAWDA<br>arrive à Marrakech.</h1>
-      <p id="hero-texte">Samedi 2 janvier, en quantité limitée, préparée le jour même. Les précommandes ouvrent le lundi 28 décembre, en priorité pour la liste PREMIÈRE.</p>
+      <p id="hero-texte">Samedi 2 janvier, en quantité limitée, préparée le jour même. Les commandes ouvrent le samedi 26 décembre à 20 h pour la liste PREMIÈRE, puis le lundi 28 décembre à 20 h pour tous.</p>
       <div class="actions"><a class="btn lien-premiere" href="#premiere">Rejoindre la liste PREMIÈRE</a><a class="btn clair" href="#la-rawda">Découvrir La RAWDA</a></div>
     </div>
     <img class="photo-a" src="img/la-rawda-part.webp" alt="La RAWDA entière, huit pétales et six parfums" width="1080" height="1350">
@@ -339,7 +339,7 @@ const CONFIG = {
   instagram: "rawdamarrakech",
   api: "https://script.google.com/macros/s/AKfycby_xKL6Fib5wqwRuAAnevcVwzbVmprHN_KdQRjR0nsSIrDD3qHlfPRiVg08M3wEo4ihZw/exec",                          // adresse de l'application Web Google (…/exec). Vide : commandes par WhatsApp (ancien mode)
   commandesOuvertes: false,         // sans api : true le jour de l'ouverture. Avec api : c'est le Google Sheet qui décide
-  drop: { date: "Samedi 2 janvier", creneau: "entre 15 h et 19 h", ouverture: "lundi 28 décembre" },
+  drop: { date: "Samedi 2 janvier", creneau: "entre 15 h et 19 h", ouverture: "lundi 28 décembre à 20 h", premiere: "samedi 26 à 20 h" },
   livraison: { standard: 40, proche: 25, gratuiteDes: 250 } // en DH (validé le 17/12/2026)
 };
 const PRODUITS = [
@@ -370,7 +370,7 @@ const D = CONFIG.drop, L0 = CONFIG.livraison;
 const wa = t => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`;
 if (CONFIG.commandesOuvertes) $("#bandeau").textContent = `Le drop est ouvert${D.date ? " · livraison " + D.date.toLowerCase() : ""} · quantités limitées`;
 else if (test) $("#bandeau").textContent = "Mode test · les commandes ne sont pas encore ouvertes";
-else if (D.date) $("#bandeau").textContent = `Premier drop : ${D.date.toLowerCase()}${D.ouverture ? " · précommandes dès le " + D.ouverture : ""} · quantités limitées`;
+else if (D.date) $("#bandeau").textContent = `Premier drop : ${D.date.toLowerCase()}${D.premiere ? " · liste PREMIÈRE le " + D.premiere : ""}${D.ouverture ? " · tous le " + D.ouverture : ""} · quantités limitées`;
 /* liste PREMIÈRE : WhatsApp avec le mot déjà écrit, sinon message Instagram */
 const ig = `https://ig.me/m/${CONFIG.instagram}`;
 const lienPremiere = ig;
