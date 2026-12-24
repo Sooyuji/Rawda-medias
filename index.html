@@ -165,6 +165,12 @@ textarea{resize:vertical;min-height:70px}
   .avantages{grid-template-columns:repeat(3,1fr)}
   .infos{grid-template-columns:repeat(3,1fr);gap:28px}
 }
+.stock{background:var(--papier);border:1px solid var(--ligne);border-radius:4px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.paiement{font-weight:600}
+[hidden]{display:none!important}
+.merci{padding:24px 20px;text-align:center}
+.merci h3{font:400 24px/1.3 var(--serif);margin-bottom:10px}
+.merci p{color:var(--gris);margin-top:8px}
 </style>
 </head>
 <body>
@@ -268,7 +274,8 @@ textarea{resize:vertical;min-height:70px}
     <div class="wrap">
       <div class="titre"><h2>Bon à savoir</h2></div>
       <div class="infos">
-        <div><h3>Livraison</h3><p id="info-tarifs"></p></div>
+        <div><h3>Un « drop », c'est quoi ?</h3><p>Une vente en quantité limitée, à une date précise. Nous préparons un nombre fixe de RAWDA et de Collections, annoncé à l'ouverture des commandes, puis tout est fait le jour même et livré l'après-midi. Quand c'est complet, c'est complet.</p></div>
+        <div><h3>Livraison et paiement</h3><p id="info-tarifs"></p></div>
         <div><h3>Allergènes</h3><p>Toutes nos créations : gluten, œufs, lait, soja. Pistache, Noisette et Pécan : fruits à coque. Cacahuète : arachide. Préparées dans le même atelier, elles peuvent contenir des traces de fruits à coque et d'arachide.</p></div>
         <div><h3>Couleurs</h3><p>Les couleurs de nos pâtes proviennent de colorants alimentaires.</p></div>
         <div><h3>Conservation</h3><p>Dans leur boîte fermée, à l'abri de la chaleur et du soleil, au réfrigérateur s'il fait chaud. À savourer de préférence dans les 3 jours suivant la livraison, à température ambiante. Pour retrouver le fondant : quelques minutes au four à 160 °C.</p></div>
@@ -308,25 +315,31 @@ textarea{resize:vertical;min-height:70px}
   <ul class="lignes" id="lignes"></ul>
   <div class="recap" id="recap"></div>
   <form id="form" novalidate>
-    <label>Prénom<input name="prenom" autocomplete="given-name" required></label>
-    <label>Quartier et adresse de livraison<input name="adresse" autocomplete="street-address" required></label>
+    <p class="stock" id="stock" hidden></p>
     <label>Livraison<select name="jour" id="jour"></select></label>
     <p class="info" id="info-livraison"></p>
+    <label>Prénom<input name="prenom" autocomplete="given-name" required></label>
+    <label>Téléphone (WhatsApp de préférence)<input name="telephone" type="tel" autocomplete="tel" inputmode="tel" placeholder="06 00 00 00 00" required></label>
+    <label>Quartier<input name="quartier" placeholder="Guéliz, Hivernage, Targa…"></label>
+    <label>Adresse de livraison<input name="adresse" autocomplete="street-address" required></label>
+    <label>Position Google Maps (facultatif, très utile)<input name="maps" type="url" placeholder="Lien de partage de votre position"></label>
     <label>Remarque (facultatif)<textarea name="remarque" placeholder="Un message, une précision…"></textarea></label>
+    <p class="info paiement">Paiement en espèces à la livraison. Nous vous appelons ou vous écrivons pour confirmer.</p>
     <p class="erreur" id="erreur" hidden></p>
-    <a class="btn" id="envoyer" href="#" target="_blank" rel="noopener">Envoyer sur Instagram</a>
-    <p class="info" id="copie" hidden>Votre commande est copiée : collez-la dans le message Instagram et envoyez.</p>
-    <a class="btn clair" id="envoyer-wa" href="#" target="_blank" rel="noopener">Pas d'Instagram ? Envoyer sur WhatsApp</a>
+    <button type="submit" class="btn" id="envoyer">Valider ma commande</button>
+    <a class="btn clair" id="envoyer-wa" href="#" target="_blank" rel="noopener" hidden>Un souci ? Commander sur WhatsApp</a>
   </form>
+  <div class="merci" id="merci" hidden></div>
 </aside>
 
 <script>
 /* ===== Réglages, à modifier par RAWDA ===== */
 const CONFIG = {
-  whatsapp: "212771240659",                     // numéro au format international, sans + ni espaces (ex. 2126XXXXXXXX). Vide : la liste PREMIÈRE passe par Instagram
+  whatsapp: "212771240659",                     // numéro au format international, sans + ni espaces
   instagram: "rawdamarrakech",
-  commandesOuvertes: false,         // true le jour de l'ouverture du drop (panier actif). Pour tester : ?test dans l'adresse
-  drop: { date: "Samedi 2 janvier", creneau: "entre 15 h et 19 h", ouverture: "lundi 28 décembre" },  // ex. date: "Samedi 26 décembre", creneau: "entre 15 h et 19 h". Vide : « date bientôt annoncée »
+  api: "https://script.google.com/macros/s/AKfycby_xKL6Fib5wqwRuAAnevcVwzbVmprHN_KdQRjR0nsSIrDD3qHlfPRiVg08M3wEo4ihZw/exec",                          // adresse de l'application Web Google (…/exec). Vide : commandes par WhatsApp (ancien mode)
+  commandesOuvertes: false,         // sans api : true le jour de l'ouverture. Avec api : c'est le Google Sheet qui décide
+  drop: { date: "Samedi 2 janvier", creneau: "entre 15 h et 19 h", ouverture: "lundi 28 décembre" },
   livraison: { standard: 40, proche: 25, gratuiteDes: 250 } // en DH (validé le 17/12/2026)
 };
 const PRODUITS = [
@@ -340,8 +353,12 @@ const PRODUITS = [
 ];
 /* ========================================== */
 
-const test = new URLSearchParams(location.search).has("test") || location.hash === "#test";
-const actif = CONFIG.commandesOuvertes || test;
+const params = new URLSearchParams(location.search);
+const test = params.has("test") || location.hash === "#test";
+let code = params.get("premiere") || "";
+try { if (code) localStorage.setItem("rawda-code", code); else code = localStorage.getItem("rawda-code") || ""; } catch (e) {}
+let ETAT = null;                     // état renvoyé par le Google Sheet
+let actif = CONFIG.commandesOuvertes || test;
 const $ = s => document.querySelector(s);
 const dh = n => n + " DH";
 let panier = {};
@@ -360,7 +377,7 @@ const lienPremiere = ig;
 document.querySelectorAll("#premiere .lien-premiere").forEach(a => a.href = lienPremiere);
 $("#premiere-canal").innerHTML = "Le bouton ouvre nos messages Instagram : écrivez simplement PREMIÈRE." + (CONFIG.whatsapp ? ` Pas d'Instagram ? <a href="${wa("PREMIÈRE")}" target="_blank" rel="noopener">Écrivez-nous sur WhatsApp</a>.` : "");
 $("#lien-entreprise").href = CONFIG.whatsapp ? wa("Bonjour RAWDA, je souhaiterais une dégustation pour mon entreprise.") : `https://ig.me/m/${CONFIG.instagram}`;
-$("#info-tarifs").textContent = `Uniquement à Marrakech, le jour du drop, sur un créneau unique. ${L0.standard} DH, ${L0.proche} DH pour les zones proches, offerte dès ${L0.gratuiteDes} DH.`;
+$("#info-tarifs").textContent = `Uniquement à Marrakech, le jour du drop, entre 15 h et 19 h. Paiement en espèces à la livraison. Livraison ${L0.standard} DH, ${L0.proche} DH pour les zones proches, offerte dès ${L0.gratuiteDes} DH.`;
 if (CONFIG.commandesOuvertes) { $("#hero-texte").textContent = "Le drop est ouvert, en quantité limitée. Composez votre commande ci-dessous."; document.querySelector(".hero .lien-premiere").textContent = "Composer ma commande"; document.querySelector(".hero .lien-premiere").href = "#collections"; }
 
 function stepper(id) {
@@ -400,8 +417,8 @@ function rendre() {
     ${offerte ? "" : `<small>Livraison offerte dès ${dh(L.gratuiteDes)} · il vous manque ${dh(L.gratuiteDes - sous)}.</small>`}
     <div class="grand"><span>Total</span><span>${offerte ? dh(sous) : dh(sous) + " + livraison"}</span></div>` : "";
   if (fiche.open) remplirFiche(fiche.dataset.id);
-  $("#envoyer").textContent = actif ? "Envoyer sur Instagram" : "Bientôt en précommande";
-  $("#envoyer-wa").hidden = !actif || !CONFIG.whatsapp;
+  $("#envoyer").textContent = actif ? "Valider ma commande" : "Bientôt en précommande";
+  $("#envoyer").disabled = !actif;
   lien();
 }
 document.addEventListener("click", e => {
@@ -429,8 +446,15 @@ document.addEventListener("click", e => {
 
 /* livraison : uniquement le jour du drop */
 function jours() {
-  const jour = D.date ? `${D.date}${D.creneau ? ", " + D.creneau : ""}` : "Date du drop bientôt annoncée";
-  $("#jour").innerHTML = `<option>${jour}</option>`;
+  if (ETAT && ETAT.jours) {
+    $("#jour").innerHTML = ETAT.jours.map(j => `<option value="${j.id}" ${j.rawda + j.collections ? "" : "disabled"}>${j.libelle}${j.rawda + j.collections ? "" : " · complet"}</option>`).join("");
+    const j = ETAT.jours.find(x => x.id === $("#jour").value) || ETAT.jours[0];
+    const st = $("#stock"); st.hidden = false;
+    st.textContent = `Il reste ${j.rawda} RAWDA et ${j.collections} Collections pour ce jour.` + (ETAT.dimanche_bientot ? " Une deuxième date ouvrira quand celle-ci sera complète." : "");
+  } else {
+    const jour = D.date ? `${D.date}${D.creneau ? ", " + D.creneau : ""}` : "Date du drop bientôt annoncée";
+    $("#jour").innerHTML = `<option value="samedi">${jour}</option>`;
+  }
   $("#info-livraison").textContent = `Livraison à Marrakech le jour du drop. ${L0.standard} DH, ${L0.proche} DH pour les zones proches, offerte dès ${L0.gratuiteDes} DH. Nous vous prévenons avant d'arriver.`;
 }
 
@@ -440,44 +464,66 @@ $("#voir").onclick = () => ouvrir(true);
 $("#fermer").onclick = voile.onclick = () => ouvrir(false);
 document.addEventListener("keydown", e => { if (e.key === "Escape") ouvrir(false); });
 
-/* le bouton est un lien WhatsApp, mis à jour à chaque changement */
+/* commande : envoyée au Google Sheet (CONFIG.api) ; WhatsApp en secours */
 function message() {
   const f = new FormData($("#form"));
   const ids = Object.keys(panier).filter(id => panier[id] > 0 && produit(id));
   const sous = ids.reduce((s, id) => s + panier[id] * produit(id).prix, 0);
   const offerte = sous >= CONFIG.livraison.gratuiteDes;
   const t = k => (f.get(k) || "").trim();
-  return { ok: ids.length > 0 && t("prenom") && t("adresse"), vide: !ids.length, texte: [
+  return { f, t, ids, vide: !ids.length, ok: ids.length > 0 && t("prenom") && t("telephone") && t("adresse"), texte: [
     "Bonjour RAWDA, je souhaite commander :", "",
     ...ids.map(id => `• ${panier[id]} × ${produit(id).nom} — ${dh(panier[id] * produit(id).prix)}`), "",
     `Sous-total : ${dh(sous)}${offerte ? " (livraison offerte)" : " + livraison"}`,
-    `Livraison : ${f.get("jour")}`,
-    `Prénom : ${t("prenom")}`,
-    `Adresse : ${t("adresse")}`,
+    `Livraison : ${$("#jour").selectedOptions[0]?.textContent || ""}`,
+    `Prénom : ${t("prenom")}`, `Téléphone : ${t("telephone")}`,
+    `Adresse : ${t("quartier")} ${t("adresse")}`, ...(t("maps") ? [`Position : ${t("maps")}`] : []),
     ...(t("remarque") ? [`Remarque : ${t("remarque")}`] : [])
   ].join("\n") };
 }
-function lien() {
-  const m = message(), a = $("#envoyer");
-  a.href = ig; $("#envoyer-wa").href = wa(m.texte);
-  a.setAttribute("aria-disabled", String(!actif || m.vide));
-}
+function lien() { $("#envoyer-wa").href = wa(message().texte); }
 $("#form").addEventListener("input", lien);
-$("#form").addEventListener("submit", e => e.preventDefault());
-function verifier(e) {
-  const m = message(), err = $("#erreur");
-  if (!actif || m.vide) { e.preventDefault(); return null; }
-  if (!m.ok) { e.preventDefault(); err.textContent = "Merci d'indiquer votre prénom et votre adresse."; err.hidden = false; return null; }
-  err.hidden = true; return m;
-}
-/* Instagram ne permet pas de pré-remplir le message : on copie la commande avant d'ouvrir la conversation */
-$("#envoyer").addEventListener("click", e => {
-  const m = verifier(e); if (!m) return;
-  try { navigator.clipboard.writeText(m.texte); $("#copie").hidden = false; } catch (x) {}
+$("#jour").addEventListener("change", jours);
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const m = message(), err = $("#erreur"), bt = $("#envoyer");
+  if (!actif || m.vide) return;
+  if (!m.ok) { err.textContent = "Merci d'indiquer votre prénom, votre téléphone et votre adresse."; err.hidden = false; return; }
+  err.hidden = true;
+  if (!CONFIG.api) { window.open(wa(m.texte), "_blank"); return; }
+  bt.disabled = true; bt.textContent = "Envoi…";
+  const corps = { code, jour: m.f.get("jour"), panier, prenom: m.t("prenom"), telephone: m.t("telephone"), quartier: m.t("quartier"),
+    adresse: m.t("adresse"), maps: m.t("maps"), remarque: m.t("remarque") };
+  try {
+    const r = await (await fetch(CONFIG.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(corps) })).json();
+    if (r.etat) { ETAT = r.etat; jours(); }
+    if (!r.ok) { err.textContent = r.erreur || "La commande n'a pas pu être enregistrée."; err.hidden = false; $("#envoyer-wa").hidden = false; return; }
+    panier = {}; sauver();
+    $("#form").hidden = true; $("#lignes").hidden = true; $("#recap").hidden = true;
+    const mc = $("#merci"); mc.hidden = false;
+    mc.innerHTML = `<h3>Merci, c'est noté.</h3><p>Commande <strong>${r.numero}</strong> · ${r.jour}</p><p>${r.livraison ? `Total : <strong>${dh(r.sous + L0.proche)} ou ${dh(r.sous + L0.standard)}</strong> selon votre quartier (livraison ${L0.proche} ou ${L0.standard} DH)` : `Total : <strong>${dh(r.sous)}</strong>, livraison offerte`}, à régler en espèces à la livraison.</p><p>Nous vous contactons pour confirmer. À très vite.</p>`;
+    rendre();
+  } catch (x) {
+    err.textContent = "Connexion impossible. Réessayez, ou envoyez votre commande sur WhatsApp."; err.hidden = false; $("#envoyer-wa").hidden = false;
+  } finally { bt.disabled = !actif; bt.textContent = "Valider ma commande"; }
 });
-$("#envoyer-wa").addEventListener("click", e => { verifier(e); });
 
-jours(); rendre();
+/* état des commandes (ouverture, stock) depuis le Google Sheet */
+async function charger() {
+  if (!CONFIG.api) return;
+  try {
+    ETAT = await (await fetch(CONFIG.api + "?code=" + encodeURIComponent(code))).json();
+    actif = ETAT.acces !== "ferme" || test;
+    const B = $("#bandeau");
+    if (ETAT.acces === "premiere") B.textContent = "Accès PREMIÈRE ouvert · commandez avant tout le monde";
+    else if (ETAT.acces === "public") B.textContent = `Les commandes sont ouvertes · ${ETAT.jours.map(j => j.libelle.split(",")[0]).join(" et ")} · quantités limitées`;
+    if (actif) { $("#hero-texte").textContent = "Les commandes sont ouvertes, en quantité limitée. Composez votre commande ci-dessous.";
+      const h = document.querySelector(".hero .lien-premiere"); if (h) { h.textContent = "Composer ma commande"; h.href = "#la-rawda"; } }
+    jours(); rendre();
+  } catch (x) {}
+}
+
+jours(); rendre(); charger();
 </script>
 </body>
 </html>
