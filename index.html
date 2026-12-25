@@ -349,7 +349,7 @@ body.avec-barre .wa-flottant{bottom:92px}
     <p class="info" id="info-livraison"></p>
     <label>Prénom<input name="prenom" autocomplete="given-name" required></label>
     <label>Téléphone (WhatsApp de préférence)<input name="telephone" type="tel" autocomplete="tel" inputmode="tel" placeholder="06 00 00 00 00" required></label>
-    <label>Quartier<input name="quartier" placeholder="Guéliz, Hivernage, Targa…"></label>
+    <label>Quartier<select name="quartier" id="quartier" required><option value="">Choisissez votre quartier</option><optgroup label="Livraison 20 DH"><option value="Sidi Youssef Ben Ali">Sidi Youssef Ben Ali</option><option value="Route de Fès">Route de Fès</option><option value="Route de l'Ourika">Route de l'Ourika</option><option value="Palmeraie">Palmeraie</option></optgroup><optgroup label="Livraison 30 DH"><option value="Médina">Médina</option><option value="Kasbah">Kasbah</option><option value="Mellah">Mellah</option><option value="Agdal">Agdal</option><option value="Bab Doukkala">Bab Doukkala</option><option value="Issil">Issil</option><option value="Daoudiate">Daoudiate</option><option value="Majorelle">Majorelle</option><option value="Guéliz">Guéliz</option><option value="Hivernage">Hivernage</option><option value="Semlalia">Semlalia</option><option value="Amerchich">Amerchich</option><option value="Azli">Azli</option></optgroup><optgroup label="Livraison 40 DH"><option value="M'hamid">M'hamid</option><option value="Targa">Targa</option><option value="Massira">Massira</option><option value="Sidi Ghanem">Sidi Ghanem</option></optgroup><option value="Autre">Autre quartier (frais confirmés par téléphone)</option></select></label>
     <label>Adresse de livraison<input name="adresse" autocomplete="street-address" required></label>
     <label>Position Google Maps (facultatif, très utile)<input name="maps" type="url" placeholder="Lien de partage de votre position"></label>
     <label>Remarque (facultatif)<textarea name="remarque" placeholder="Un message, une précision…"></textarea></label>
@@ -364,6 +364,7 @@ body.avec-barre .wa-flottant{bottom:92px}
 
 <script>
 /* ===== Réglages, à modifier par RAWDA ===== */
+const ZONES = {"Sidi Youssef Ben Ali": 20, "Route de Fès": 20, "Route de l'Ourika": 20, "Palmeraie": 20, "Médina": 30, "Kasbah": 30, "Mellah": 30, "Agdal": 30, "Bab Doukkala": 30, "Issil": 30, "Daoudiate": 30, "Majorelle": 30, "Guéliz": 30, "Hivernage": 30, "Semlalia": 30, "Amerchich": 30, "Azli": 30, "M'hamid": 40, "Targa": 40, "Massira": 40, "Sidi Ghanem": 40};
 const CONFIG = {
   whatsapp: "212771240659",                     // numéro au format international, sans + ni espaces
   instagram: "rawdamarrakech",
@@ -427,6 +428,7 @@ function carte(p) {
     <div class="prix">${dh(p.prix)}</div>
     ${stepper(p.id).replace('class="qte"', `class="qte${q ? "" : " vide"}"`)}</article>`;
 }
+function fraisZone() { const q = document.querySelector('#quartier'); return q ? (ZONES[q.value] || 0) : 0; }
 function rendre() {
   $("#grille").innerHTML = PRODUITS.slice(1).map(carte).join("");
   $("#carte-rawda").innerHTML = `<div style="display:flex;align-items:center;gap:18px;margin-top:20px">
@@ -445,9 +447,9 @@ function rendre() {
   const L = CONFIG.livraison, offerte = sous >= L.gratuiteDes;
   $("#recap").innerHTML = ids.length ? `
     <div><span>Sous-total</span><span>${dh(sous)}</span></div>
-    <div><span>Livraison</span><span>${offerte ? "offerte" : `${L.proche} à ${L.standard} DH`}</span></div>
+    <div><span>Livraison</span><span>${offerte ? "offerte" : (fraisZone() ? dh(fraisZone()) : `${L.proche} à ${L.standard} DH`)}</span></div>
     ${offerte ? "" : `<small>Livraison offerte dès ${dh(L.gratuiteDes)} · il vous manque ${dh(L.gratuiteDes - sous)}.</small>`}
-    <div class="grand"><span>Total</span><span>${offerte ? dh(sous) : dh(sous) + " + livraison"}</span></div>` : "";
+    <div class="grand"><span>Total</span><span>${offerte ? dh(sous) : (fraisZone() ? dh(sous + fraisZone()) : dh(sous) + " + livraison")}</span></div>` : "";
   if (fiche.open) remplirFiche(fiche.dataset.id);
   $("#envoyer").textContent = actif ? "Valider ma commande" : "Bientôt en précommande";
   $("#envoyer").disabled = !actif;
@@ -512,7 +514,7 @@ function message() {
   const sous = ids.reduce((s, id) => s + panier[id] * produit(id).prix, 0);
   const offerte = sous >= CONFIG.livraison.gratuiteDes;
   const t = k => (f.get(k) || "").trim();
-  return { f, t, ids, vide: !ids.length, ok: ids.length > 0 && t("prenom") && t("telephone") && t("adresse"), texte: [
+  return { f, t, ids, vide: !ids.length, ok: ids.length > 0 && t("prenom") && t("telephone") && t("quartier") && t("adresse"), texte: [
     "Bonjour RAWDA, je souhaite commander :", "",
     ...ids.map(id => `• ${panier[id]} × ${produit(id).nom} — ${dh(panier[id] * produit(id).prix)}`), "",
     `Sous-total : ${dh(sous)}${offerte ? " (livraison offerte)" : " + livraison"}`,
@@ -525,11 +527,12 @@ function message() {
 function lien() { $("#envoyer-wa").href = wa(message().texte); }
 $("#form").addEventListener("input", lien);
 $("#jour").addEventListener("change", jours);
+$("#quartier").addEventListener("change", rendre);
 $("#form").addEventListener("submit", async e => {
   e.preventDefault();
   const m = message(), err = $("#erreur"), bt = $("#envoyer");
   if (!actif || m.vide) return;
-  if (!m.ok) { err.textContent = "Merci d'indiquer votre prénom, votre téléphone et votre adresse."; err.hidden = false; return; }
+  if (!m.ok) { err.textContent = "Merci d'indiquer votre prénom, votre téléphone, votre quartier et votre adresse."; err.hidden = false; return; }
   err.hidden = true;
   if (!CONFIG.api) { window.open(wa(m.texte), "_blank"); return; }
   bt.disabled = true; bt.textContent = "Envoi…";
@@ -542,7 +545,7 @@ $("#form").addEventListener("submit", async e => {
     panier = {}; sauver();
     $("#form").hidden = true; $("#lignes").hidden = true; $("#recap").hidden = true;
     const mc = $("#merci"); mc.hidden = false;
-    mc.innerHTML = `<h3>Merci, c'est noté.</h3><p>Commande <strong>${r.numero}</strong> · ${r.jour}</p><p>${r.livraison ? `Total : <strong>entre ${dh(r.sous + L0.proche)} et ${dh(r.sous + L0.standard)}</strong> selon votre quartier (livraison de ${L0.proche} à ${L0.standard} DH)` : `Total : <strong>${dh(r.sous)}</strong>, livraison offerte`}, à régler en espèces à la livraison.</p><p>Nous vous contactons pour confirmer. À très vite.</p>`;
+    mc.innerHTML = `<h3>Merci, c'est noté.</h3><p>Commande <strong>${r.numero}</strong> · ${r.jour}</p><p>${!r.livraison ? `Total : <strong>${dh(r.sous)}</strong>, livraison offerte` : r.zoneConnue ? `Total : <strong>${dh(r.total)}</strong>, livraison comprise (${dh(r.livraison)})` : `Total : <strong>${dh(r.sous)}</strong> + livraison, confirmée par téléphone`}, à régler en espèces à la livraison.</p><p>Nous vous contactons pour confirmer. À très vite.</p>`;
     rendre();
   } catch (x) {
     err.textContent = "Connexion impossible. Réessayez, ou envoyez votre commande sur WhatsApp."; err.hidden = false; $("#envoyer-wa").hidden = false;
