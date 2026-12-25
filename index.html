@@ -251,9 +251,9 @@ textarea{resize:vertical;min-height:70px}
     <div class="wrap">
       <div class="titre"><h2>Commander</h2></div>
       <div class="etapes">
-        <div><h3>Rejoignez la liste PREMIÈRE</h3><p>Vous êtes prévenu(e) en priorité de l'ouverture du drop.</p></div>
-        <div><h3>Composez votre commande</h3><p>Le jour de l'ouverture, choisissez vos parfums ici : votre commande part toute rédigée sur WhatsApp.</p></div>
-        <div><h3>Livraison le jour du drop</h3><p>Préparée le jour même et livrée à Marrakech sur un créneau unique.</p></div>
+        <div><h3>Rejoignez la liste PREMIÈRE</h3><p>Vous commandez avant tout le monde, et un cadeau accompagne votre première commande.</p></div>
+        <div><h3>Commandez ici, sur le site</h3><p>Choisissez La RAWDA ou vos Collections, indiquez votre adresse : votre commande est enregistrée. Paiement en espèces à la livraison.</p></div>
+        <div><h3>Livraison le jour du drop</h3><p>Préparée le jour même et livrée à Marrakech entre 14 h et 19 h.</p></div>
       </div>
       <p class="note">Nos créations sont artisanales et proposées en quantités limitées</p>
     </div>
@@ -277,7 +277,6 @@ textarea{resize:vertical;min-height:70px}
         <div><h3>Un « drop », c'est quoi ?</h3><p>Une vente en quantité limitée, à une date précise. Nous préparons un nombre fixe de RAWDA et de Collections, annoncé à l'ouverture des commandes, puis tout est fait le jour même et livré l'après-midi. Quand c'est complet, c'est complet.</p></div>
         <div><h3>Livraison et paiement</h3><p id="info-tarifs"></p></div>
         <div><h3>Allergènes</h3><p>Toutes nos créations : gluten, œufs, lait, soja. Pistache, Noisette et Pécan : fruits à coque. Cacahuète : arachide. Préparées dans le même atelier, elles peuvent contenir des traces de fruits à coque et d'arachide.</p></div>
-        <div><h3>Couleurs</h3><p>Les couleurs de nos pâtes proviennent de colorants alimentaires.</p></div>
         <div><h3>Conservation</h3><p>Dans leur boîte fermée, à l'abri de la chaleur et du soleil, au réfrigérateur s'il fait chaud. À savourer de préférence dans les 3 jours suivant la livraison, à température ambiante. Pour retrouver le fondant : quelques minutes au four à 160 °C.</p></div>
       </div>
     </div>
@@ -339,8 +338,8 @@ const CONFIG = {
   instagram: "rawdamarrakech",
   api: "https://script.google.com/macros/s/AKfycby_xKL6Fib5wqwRuAAnevcVwzbVmprHN_KdQRjR0nsSIrDD3qHlfPRiVg08M3wEo4ihZw/exec",                          // adresse de l'application Web Google (…/exec). Vide : commandes par WhatsApp (ancien mode)
   commandesOuvertes: false,         // sans api : true le jour de l'ouverture. Avec api : c'est le Google Sheet qui décide
-  drop: { date: "Samedi 2 janvier", creneau: "entre 15 h et 19 h", ouverture: "lundi 28 décembre à 20 h", premiere: "samedi 26 à 20 h" },
-  livraison: { standard: 40, proche: 25, gratuiteDes: 250 } // en DH (validé le 17/12/2026)
+  drop: { date: "Samedi 2 janvier", creneau: "entre 14 h et 19 h", ouverture: "lundi 28 décembre à 20 h", premiere: "samedi 26 à 20 h" },
+  livraison: { standard: 40, proche: 20, gratuiteDes: 200 } // en DH (RAWDA, 25/12/2026 : 20 à 40 DH selon la zone, offerte dès 200 DH)
 };
 const PRODUITS = [
   { id:"la-rawda", nom:"La RAWDA", prix:280, img:"img/la-rawda.webp", desc:"8 pétales assortis" },
@@ -377,7 +376,7 @@ const lienPremiere = ig;
 document.querySelectorAll("#premiere .lien-premiere").forEach(a => a.href = lienPremiere);
 $("#premiere-canal").innerHTML = "Le bouton ouvre nos messages Instagram : écrivez simplement PREMIÈRE." + (CONFIG.whatsapp ? ` Pas d'Instagram ? <a href="${wa("PREMIÈRE")}" target="_blank" rel="noopener">Écrivez-nous sur WhatsApp</a>.` : "");
 $("#lien-entreprise").href = CONFIG.whatsapp ? wa("Bonjour RAWDA, je souhaiterais une dégustation pour mon entreprise.") : `https://ig.me/m/${CONFIG.instagram}`;
-$("#info-tarifs").textContent = `Uniquement à Marrakech, le jour du drop, entre 15 h et 19 h. Paiement en espèces à la livraison. Livraison ${L0.standard} DH, ${L0.proche} DH pour les zones proches, offerte dès ${L0.gratuiteDes} DH.`;
+$("#info-tarifs").textContent = `Uniquement à Marrakech, le jour du drop, entre 14 h et 19 h. Paiement en espèces à la livraison. Livraison de ${L0.proche} à ${L0.standard} DH selon la zone, offerte dès ${L0.gratuiteDes} DH.`;
 if (CONFIG.commandesOuvertes) { $("#hero-texte").textContent = "Le drop est ouvert, en quantité limitée. Composez votre commande ci-dessous."; document.querySelector(".hero .lien-premiere").textContent = "Composer ma commande"; document.querySelector(".hero .lien-premiere").href = "#collections"; }
 
 function stepper(id) {
@@ -455,7 +454,7 @@ function jours() {
     const jour = D.date ? `${D.date}${D.creneau ? ", " + D.creneau : ""}` : "Date du drop bientôt annoncée";
     $("#jour").innerHTML = `<option value="samedi">${jour}</option>`;
   }
-  $("#info-livraison").textContent = `Livraison à Marrakech le jour du drop. ${L0.standard} DH, ${L0.proche} DH pour les zones proches, offerte dès ${L0.gratuiteDes} DH. Nous vous prévenons avant d'arriver.`;
+  $("#info-livraison").textContent = `Livraison à Marrakech le jour du drop, entre 14 h et 19 h. De ${L0.proche} à ${L0.standard} DH selon la zone, offerte dès ${L0.gratuiteDes} DH. Nous vous prévenons avant d'arriver.`;
 }
 
 const panneau = $("#panneau"), voile = $("#voile");
@@ -501,7 +500,7 @@ $("#form").addEventListener("submit", async e => {
     panier = {}; sauver();
     $("#form").hidden = true; $("#lignes").hidden = true; $("#recap").hidden = true;
     const mc = $("#merci"); mc.hidden = false;
-    mc.innerHTML = `<h3>Merci, c'est noté.</h3><p>Commande <strong>${r.numero}</strong> · ${r.jour}</p><p>${r.livraison ? `Total : <strong>${dh(r.sous + L0.proche)} ou ${dh(r.sous + L0.standard)}</strong> selon votre quartier (livraison ${L0.proche} ou ${L0.standard} DH)` : `Total : <strong>${dh(r.sous)}</strong>, livraison offerte`}, à régler en espèces à la livraison.</p><p>Nous vous contactons pour confirmer. À très vite.</p>`;
+    mc.innerHTML = `<h3>Merci, c'est noté.</h3><p>Commande <strong>${r.numero}</strong> · ${r.jour}</p><p>${r.livraison ? `Total : <strong>entre ${dh(r.sous + L0.proche)} et ${dh(r.sous + L0.standard)}</strong> selon votre quartier (livraison de ${L0.proche} à ${L0.standard} DH)` : `Total : <strong>${dh(r.sous)}</strong>, livraison offerte`}, à régler en espèces à la livraison.</p><p>Nous vous contactons pour confirmer. À très vite.</p>`;
     rendre();
   } catch (x) {
     err.textContent = "Connexion impossible. Réessayez, ou envoyez votre commande sur WhatsApp."; err.hidden = false; $("#envoyer-wa").hidden = false;
