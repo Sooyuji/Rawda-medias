@@ -388,6 +388,12 @@ const params = new URLSearchParams(location.search);
 const test = params.has("test") || location.hash === "#test";
 let code = params.get("premiere") || "";
 try { if (code) localStorage.setItem("rawda-code", code); else code = localStorage.getItem("rawda-code") || ""; } catch (e) {}
+// lien privé : le jeton est gardé dans le navigateur, puis retiré de la barre d'adresse (rien à saisir, rien à partager par erreur)
+if (params.has("premiere")) { params.delete("premiere"); history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash); }
+let libelleFerme = "Bientôt en précommande";
+const quand = d => { const x = new Date(d), f = o => new Intl.DateTimeFormat("fr-FR", Object.assign({ timeZone: "Africa/Casablanca" }, o)).format(x);
+  const h = f({ hour: "numeric", hour12: false }).replace(/\D/g, ""), mn = f({ minute: "2-digit" }).padStart(2, "0");
+  return `${f({ weekday: "long" })} ${f({ day: "numeric" })} ${f({ month: "long" })} à ${+h} h${mn === "00" ? "" : " " + mn}`; };
 let ETAT = null;                     // état renvoyé par le Google Sheet
 let actif = CONFIG.commandesOuvertes || test;
 const $ = s => document.querySelector(s);
@@ -451,7 +457,7 @@ function rendre() {
     ${offerte ? "" : `<small>Livraison offerte dès ${dh(L.gratuiteDes)} · il vous manque ${dh(L.gratuiteDes - sous)}.</small>`}
     <div class="grand"><span>Total</span><span>${offerte ? dh(sous) : (fraisZone() ? dh(sous + fraisZone()) : dh(sous) + " + livraison")}</span></div>` : "";
   if (fiche.open) remplirFiche(fiche.dataset.id);
-  $("#envoyer").textContent = actif ? "Valider ma commande" : "Bientôt en précommande";
+  $("#envoyer").textContent = actif ? "Valider ma commande" : libelleFerme;
   $("#envoyer").disabled = !actif;
   lien();
 }
@@ -559,7 +565,16 @@ async function charger() {
     ETAT = await (await fetch(CONFIG.api + "?code=" + encodeURIComponent(code))).json();
     actif = ETAT.acces !== "ferme" || test;
     const B = $("#bandeau");
+    const now = Date.now(), tP = +new Date(ETAT.ouverture_premiere), tO = +new Date(ETAT.ouverture_public), tF = +new Date(ETAT.fermeture);
     if (ETAT.acces === "premiere") B.textContent = "Accès PREMIÈRE ouvert · commandez avant tout le monde";
+    else if (ETAT.acces === "ferme") {
+      if (tF && now >= tF) { B.textContent = "Les commandes de ce drop sont closes · merci"; libelleFerme = "Commandes closes"; }
+      else if (ETAT.premiere && now < tP) { B.textContent = `Votre accès PREMIÈRE est enregistré · vous commandez dès ${quand(tP)}`; libelleFerme = `Ouverture pour vous ${quand(tP)}`; }
+      else { B.textContent = `Ouverture des commandes ${quand(tO)} · livraison ${CONFIG.drop.date.toLowerCase()} · quantités limitées`; libelleFerme = `Ouverture ${quand(tO)}`; }
+      // la page se met à jour d'elle-même à l'heure d'ouverture (onglet resté ouvert)
+      const pro = [ETAT.premiere ? tP : 0, tO].filter(t => t > now).sort((a, b) => a - b)[0];
+      if (pro && pro - now < 864e5 && !window._rdvOuv) window._rdvOuv = setTimeout(() => { window._rdvOuv = 0; charger(); }, pro - now + 3000);
+    }
     else if (ETAT.acces === "public") B.textContent = `Les commandes sont ouvertes · ${ETAT.jours.map(j => j.libelle.split(",")[0]).join(" et ")} · quantités limitées`;
     if (actif) { $("#hero-texte").textContent = "Les commandes sont ouvertes, en quantité limitée. Composez votre commande ci-dessous.";
       const h = document.querySelector(".hero .lien-premiere"); if (h) { h.textContent = "Composer ma commande"; h.href = "#la-rawda"; } }
@@ -569,6 +584,7 @@ async function charger() {
 
 $("#wa-flottant").href = wa("Bonjour RAWDA, j'ai une question.");
 jours(); rendre(); charger();
+setInterval(() => { if (!actif) charger(); }, 120000);   // tant que c'est fermé : se met à jour seul (ne touche pas un formulaire en cours)
 </script>
 </body>
 </html>
