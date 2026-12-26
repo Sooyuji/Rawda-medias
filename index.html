@@ -436,7 +436,12 @@ function carte(p) {
 }
 function fraisZone() { const q = document.querySelector('#quartier'); return q ? (ZONES[q.value] || 0) : 0; }
 function rendre() {
-  $("#grille").innerHTML = PRODUITS.slice(1).map(carte).join("");
+  // les cartes (et leurs photos) ne sont construites qu'une fois : ensuite seuls les compteurs changent,
+  // sinon toutes les photos se rechargent à chaque + / − et clignotent
+  const G = $("#grille");
+  if (!G.children.length) G.innerHTML = PRODUITS.slice(1).map(carte).join("");
+  else G.querySelectorAll(".carte .qte").forEach(el => { const id = el.dataset.id, q = panier[id] || 0;
+    el.classList.toggle("vide", !q); el.querySelector("output").textContent = q; el.querySelector('[data-d="-1"]').disabled = !q; });
   $("#carte-rawda").innerHTML = `<div style="display:flex;align-items:center;gap:18px;margin-top:20px">
     <span class="prix">${dh(280)}</span>${stepper("la-rawda").replace('class="qte"', 'class="qte" style="margin:0"')}</div>`;
   const ids = Object.keys(panier).filter(id => panier[id] > 0 && produit(id));
@@ -445,11 +450,15 @@ function rendre() {
   $("#barre").classList.toggle("visible", n > 0); document.body.classList.toggle("avec-barre", n > 0);
   $("#barre-txt").textContent = `Ma commande · ${n} article${n > 1 ? "s" : ""}`;
   $("#barre-total").textContent = dh(sous);
+  const cle = ids.join(",");
+  if ($("#lignes").dataset.cle === cle && ids.length) ids.forEach(id => { const li = $("#lignes").querySelector(`.qte[data-id="${id}"]`).closest("li");
+      li.querySelector("output").textContent = panier[id]; li.querySelector('[data-d="-1"]').disabled = false; li.querySelector(".total").textContent = dh(produit(id).prix * panier[id]); });
+  else { $("#lignes").dataset.cle = cle;
   $("#lignes").innerHTML = ids.length ? ids.map(id => { const p = produit(id); return `<li>
       <img src="${p.img}" alt="">
       <div><div class="nom">${p.nom}</div>${stepper(id)}</div>
       <div class="total">${dh(p.prix * panier[id])}</div></li>`; }).join("")
-    : `<li class="vide">Votre commande est vide.</li>`;
+    : `<li class="vide">Votre commande est vide.</li>`; }
   const L = CONFIG.livraison, offerte = sous >= L.gratuiteDes;
   $("#recap").innerHTML = ids.length ? `
     <div><span>Sous-total</span><span>${dh(sous)}</span></div>
